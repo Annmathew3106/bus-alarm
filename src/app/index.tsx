@@ -1,98 +1,174 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+
+import { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  StyleSheet,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
-
 export default function HomeScreen() {
+  const [destination, setDestination] = useState('');
+  const [selectedDestination, setSelectedDestination] = useState('');
+
+  function handleSelectDestination() {
+    if (destination.trim() === '') {
+      alert('Please enter a destination');
+      return;
+    }
+
+    setSelectedDestination(destination.trim());
+  }
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <SafeAreaView style={styles.container}>
+      <Text style={styles.appName}>BusAlarm</Text>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+      <Text style={styles.heading}>
+        Where are you going?
+      </Text>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+      <Text style={styles.subtitle}>
+        Select your destination to set a travel alarm.
+      </Text>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      {/* Destination search */}
+      <TextInput
+        style={styles.searchInput}
+        placeholder="Search destination..."
+        placeholderTextColor="#888"
+        value={destination}
+        onChangeText={setDestination}
+      />
+
+      {/* Map placeholder */}
+      <View style={styles.mapContainer}>
+        <Text style={styles.mapTitle}>Map Area</Text>
+        <Text style={styles.mapText}>
+          Your map will appear here.
+        </Text>
+        <Text style={styles.mapText}>
+          Later, you can tap the map to select a destination.
+        </Text>
+      </View>
+
+      {/* Selected destination */}
+      <View style={styles.destinationBox}>
+        <Text style={styles.destinationLabel}>
+          Selected Destination
+        </Text>
+
+        <Text style={styles.destinationText}>
+          {selectedDestination || 'No destination selected'}
+        </Text>
+      </View>
+
+      {/* Select destination button */}
+      <Pressable
+        style={styles.button}
+        onPress={handleSelectDestination}
+      >
+        <Text style={styles.buttonText}>
+          Select Destination
+        </Text>
+      </Pressable>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    backgroundColor: '#F7F9FC',
+    padding: 20,
   },
-  safeArea: {
+
+  appName: {
+    fontSize: 26,
+    fontWeight: 'bold',
+    color: '#2563EB',
+    marginBottom: 35,
+  },
+
+  heading: {
+    fontSize: 25,
+    fontWeight: 'bold',
+    color: '#1E293B',
+  },
+
+  subtitle: {
+    fontSize: 14,
+    color: '#64748B',
+    marginTop: 8,
+    marginBottom: 22,
+  },
+
+  searchInput: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    padding: 15,
+    fontSize: 16,
+    marginBottom: 20,
+  },
+
+  mapContainer: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
+    minHeight: 220,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 15,
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    alignItems: 'center',
+    padding: 15,
   },
-  title: {
+
+  mapTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#334155',
+    marginBottom: 10,
+  },
+
+  mapText: {
+    fontSize: 13,
+    color: '#64748B',
     textAlign: 'center',
+    marginBottom: 5,
   },
-  code: {
-    textTransform: 'uppercase',
+
+  destinationBox: {
+    backgroundColor: '#FFFFFF',
+    padding: 15,
+    borderRadius: 10,
+    marginTop: 20,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+
+  destinationLabel: {
+    fontSize: 14,
+    color: '#64748B',
+    marginBottom: 7,
+  },
+
+  destinationText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1E293B',
+  },
+
+  button: {
+    backgroundColor: '#2563EB',
+    padding: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });
