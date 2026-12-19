@@ -22,7 +22,7 @@ export default function HomeScreen() {
     }
 
     router.push({
-      pathname: '/tabs/alarm-options',
+      pathname: '/alarm-options',
       params: {
         destination: destination.trim(),
       },
