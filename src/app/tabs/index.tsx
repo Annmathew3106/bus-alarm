@@ -22,7 +22,7 @@ export default function HomeScreen() {
     }
 
     router.push({
-      pathname: '/alarm-options',
+      pathname: '/tabs/alarm-options',
       params: {
         destination: destination.trim(),
       },
@@ -41,7 +41,6 @@ export default function HomeScreen() {
         Select your destination to set a travel alarm.
       </Text>
 
-      {/* Destination search */}
       <TextInput
         style={styles.searchInput}
         placeholder="Search destination..."
@@ -50,18 +49,18 @@ export default function HomeScreen() {
         onChangeText={setDestination}
       />
 
-      {/* Map placeholder */}
       <View style={styles.mapContainer}>
         <Text style={styles.mapTitle}>Map Area</Text>
+
         <Text style={styles.mapText}>
           Your map will appear here.
         </Text>
+
         <Text style={styles.mapText}>
           Later, you can tap the map to select a destination.
         </Text>
       </View>
 
-      {/* Select destination button */}
       <Pressable
         style={styles.button}
         onPress={handleSelectDestination}
