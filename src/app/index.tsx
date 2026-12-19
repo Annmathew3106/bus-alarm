@@ -7,11 +7,13 @@ import {
   Pressable,
   StyleSheet,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function HomeScreen() {
+  const router = useRouter();
+
   const [destination, setDestination] = useState('');
-  const [selectedDestination, setSelectedDestination] = useState('');
 
   function handleSelectDestination() {
     if (destination.trim() === '') {
@@ -19,7 +21,12 @@ export default function HomeScreen() {
       return;
     }
 
-    setSelectedDestination(destination.trim());
+    router.push({
+      pathname: '/alarm-options',
+      params: {
+        destination: destination.trim(),
+      },
+    });
   }
 
   return (
@@ -51,17 +58,6 @@ export default function HomeScreen() {
         </Text>
         <Text style={styles.mapText}>
           Later, you can tap the map to select a destination.
-        </Text>
-      </View>
-
-      {/* Selected destination */}
-      <View style={styles.destinationBox}>
-        <Text style={styles.destinationLabel}>
-          Selected Destination
-        </Text>
-
-        <Text style={styles.destinationText}>
-          {selectedDestination || 'No destination selected'}
         </Text>
       </View>
 
@@ -137,25 +133,6 @@ const styles = StyleSheet.create({
     color: '#64748B',
     textAlign: 'center',
     marginBottom: 5,
-  },
-
-  destinationBox: {
-    backgroundColor: '#FFFFFF',
-    padding: 15,
-    borderRadius: 10,
-    marginTop: 20,
-  },
-
-  destinationLabel: {
-    fontSize: 14,
-    color: '#64748B',
-    marginBottom: 7,
-  },
-
-  destinationText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1E293B',
   },
 
   button: {
