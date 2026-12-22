@@ -1,23 +1,75 @@
 
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
-  View,
-  Text,
-  TextInput,
   Pressable,
   StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import * as Location from 'expo-location';
+import { useEffect, useRef } from 'react';
+import MapView, { Marker, Region } from 'react-native-maps';
+
 
 export default function HomeScreen() {
   const router = useRouter();
-
+  const mapRef = useRef<MapView>(null);
   const [destination, setDestination] = useState('');
 
+  const [startRegion, setStartRegion] = useState<Region | null>(null);
+  const [pin, setPin] = useState<{ latitude: number; longitude: number } | null>(null);
+
+
+useEffect(() => {
+    async function findUser() {
+      const fallback = { latitude: 22, longitude: 79, latitudeDelta: 25, longitudeDelta: 25 };
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          setStartRegion(fallback);
+          return;
+        }
+        const { coords } = await Location.getCurrentPositionAsync({});
+        setStartRegion({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          latitudeDelta: 0.004,
+          longitudeDelta: 0.004,
+        });
+      } catch {
+        setStartRegion(fallback);
+      }
+    }
+    findUser();
+  }, []);
+
+  async function handleSearch() {
+    if (destination.trim() === '') return;
+    try {
+      const results = await Location.geocodeAsync(destination.trim());
+      if (results.length === 0) {
+        alert('Place not found');
+        return;
+      }
+      const { latitude, longitude } = results[0];
+      setPin({ latitude, longitude });
+      mapRef.current?.animateToRegion(
+        { latitude, longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 },
+        1000
+      );
+    } catch {
+      alert('Search failed');
+    }
+  }
+
+
   function handleSelectDestination() {
-    if (destination.trim() === '') {
-      alert('Please enter a destination');
+    if (!pin) {
+      alert('Please search for a destination first');
       return;
     }
 
@@ -46,19 +98,27 @@ export default function HomeScreen() {
         placeholder="Search destination..."
         placeholderTextColor="#888"
         value={destination}
-        onChangeText={setDestination}
+        onChangeText={(text) => {
+                setDestination(text);
+                setPin(null);
+        }}
+       returnKeyType="search"
+      onSubmitEditing={handleSearch}
       />
 
-      <View style={styles.mapContainer}>
-        <Text style={styles.mapTitle}>Map Area</Text>
-
-        <Text style={styles.mapText}>
-          Your map will appear here.
-        </Text>
-
-        <Text style={styles.mapText}>
-          Later, you can tap the map to select a destination.
-        </Text>
+    <View style={styles.mapContainer}>
+        {startRegion ? (
+          <MapView
+            ref={mapRef}
+            style={{ width: '100%', height: '100%' }}
+            initialRegion={startRegion}
+            showsUserLocation
+          >
+            {pin && <Marker coordinate={pin} title={destination} />}
+          </MapView>
+        ) : (
+          <Text>Finding your location...</Text>
+        )}
       </View>
 
       <Pressable
