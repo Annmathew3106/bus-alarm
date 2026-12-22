@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 15,
+    overflow: 'hidden'
   },
 
   mapTitle: {
