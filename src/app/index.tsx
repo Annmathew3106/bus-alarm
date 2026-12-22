@@ -6,7 +6,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
+  View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -67,9 +67,106 @@ useEffect(() => {
   }
 
 
-  function handleSelectDestination() {
+  async function handleSelectDestination() {
     if (!pin) {
       alert('Please search for a destination first');
+      return;
+    }
+
+    try {
+      const results = await Location.geocodeAsync(
+        destination.trim()
+      );
+
+      if (results.length === 0) {
+        alert('Place not found');
+        return;
+      }
+
+      const { latitude, longitude } = results[0];
+
+      setPin({ latitude, longitude });
+
+      mapRef.current?.animateToRegion(
+        {
+          latitude,
+          longitude,
+          latitudeDelta: 0.01,
+          longitudeDelta: 0.01,
+        },
+        1000
+      );
+    } catch (error) {
+      console.log('Destination search error:', error);
+      alert('Search failed. Please try again.');
+    }
+  }
+
+  // Select a location by tapping the map
+  async function handleMapPress(
+    latitude: number,
+    longitude: number
+  ) {
+    setPin({ latitude, longitude });
+
+    try {
+      const addresses =
+        await Location.reverseGeocodeAsync({
+          latitude,
+          longitude,
+        });
+
+      if (addresses.length > 0) {
+        const place = addresses[0];
+
+        // Get street number and street name
+        const streetAddress = [
+          place.streetNumber,
+          place.street,
+        ]
+          .filter(Boolean)
+          .join(' ');
+
+        // Get locality details
+        const locality = [
+          place.district,
+          place.city,
+        ]
+          .filter(Boolean)
+          .filter(
+            (value, index, array) =>
+              array.indexOf(value) === index
+          )
+          .join(', ');
+
+        // Combine address details
+        const finalAddress = [
+          streetAddress || place.name,
+          locality,
+        ]
+          .filter(Boolean)
+          .filter(
+            (value, index, array) =>
+              array.indexOf(value) === index
+          )
+          .join(', ');
+
+        setDestination(
+          finalAddress || 'Selected location'
+        );
+      } else {
+        setDestination('Selected location');
+      }
+    } catch (error) {
+      console.log('Reverse geocoding error:', error);
+      setDestination('Selected location');
+    }
+  }
+
+  // Continue to alarm options
+  function handleSelectDestination() {
+    if (!pin || !destination.trim()) {
+      alert('Please select a destination first');
       return;
     }
 
@@ -90,12 +187,12 @@ useEffect(() => {
       </Text>
 
       <Text style={styles.subtitle}>
-        Select your destination to set a travel alarm.
+        Search or select your destination on the map.
       </Text>
 
       <TextInput
         style={styles.searchInput}
-        placeholder="Search destination..."
+        placeholder="Enter destination..."
         placeholderTextColor="#888"
         value={destination}
         onChangeText={(text) => {
@@ -122,8 +219,13 @@ useEffect(() => {
       </View>
 
       <Pressable
-        style={styles.button}
+        style={[
+          styles.button,
+          (!pin || !destination.trim()) &&
+          styles.disabledButton,
+        ]}
         onPress={handleSelectDestination}
+        disabled={!pin || !destination.trim()}
       >
         <Text style={styles.buttonText}>
           Select Destination
@@ -144,7 +246,7 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: 'bold',
     color: '#2563EB',
-    marginBottom: 35,
+    marginBottom: 20,
   },
 
   heading: {
@@ -157,7 +259,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#64748B',
     marginTop: 8,
-    marginBottom: 22,
+    marginBottom: 15,
   },
 
   searchInput: {
@@ -167,12 +269,25 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 15,
     fontSize: 16,
-    marginBottom: 20,
+    marginBottom: 10,
+  },
+
+  searchButton: {
+    backgroundColor: '#334155',
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+
+  searchButtonText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
   },
 
   mapContainer: {
     flex: 1,
-    minHeight: 220,
+    minHeight: 180,
     backgroundColor: '#E2E8F0',
     borderRadius: 15,
     justifyContent: 'center',
@@ -180,18 +295,25 @@ const styles = StyleSheet.create({
     overflow: 'hidden'
   },
 
-  mapTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#334155',
-    marginBottom: 10,
+  addressContainer: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
+    padding: 12,
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
 
-  mapText: {
-    fontSize: 13,
+  addressLabel: {
+    fontSize: 12,
     color: '#64748B',
-    textAlign: 'center',
     marginBottom: 5,
+  },
+
+  addressText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#1E293B',
   },
 
   button: {
@@ -199,7 +321,11 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 10,
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 12,
+  },
+
+  disabledButton: {
+    opacity: 0.5,
   },
 
   buttonText: {
