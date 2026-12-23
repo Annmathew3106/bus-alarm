@@ -31,7 +31,6 @@ export default function AlarmOptionsScreen() {
     const mapRef = useRef<MapView>(null);
 
     const [selectedOption, setSelectedOption] = useState('distance');
-
     const [radius, setRadius] = useState(2);
 
     const [mapRegion, setMapRegion] = useState<Region | null>(null);
@@ -44,40 +43,62 @@ export default function AlarmOptionsScreen() {
         longitude: number;
     } | null>(null);
 
-    const [loadingLocation, setLoadingLocation] = useState(false);
     const [loadingSearch, setLoadingSearch] = useState(false);
 
-    // Load the destination location when the screen opens
+    // Load the selected destination automatically
     useEffect(() => {
         loadDestination();
     }, []);
 
     async function loadDestination() {
         try {
-            if (destination) {
-                const result = await Location.geocodeAsync(
-                    String(destination)
+            if (!destination) {
+                Alert.alert(
+                    'Destination missing',
+                    'Please select a destination on the Home screen.'
                 );
-
-                if (result.length > 0) {
-                    const { latitude, longitude } = result[0];
-
-                    const region = {
-                        latitude,
-                        longitude,
-                        latitudeDelta: 0.02,
-                        longitudeDelta: 0.02,
-                    };
-
-                    setMapRegion(region);
-                    return;
-                }
+                return;
             }
 
-            await getCurrentLocation();
+            const result = await Location.geocodeAsync(
+                String(destination)
+            );
+
+            if (result.length === 0) {
+                Alert.alert(
+                    'Location not found',
+                    'Unable to locate the selected destination.'
+                );
+                return;
+            }
+
+            const { latitude, longitude } = result[0];
+
+            const region = {
+                latitude,
+                longitude,
+                latitudeDelta: 0.015,
+                longitudeDelta: 0.015,
+            };
+
+            setMapRegion(region);
+
+            // Initially select the destination itself
+            setNearbyPin({
+                latitude,
+                longitude,
+            });
+
+            setNearbyLocation(String(destination));
+            setNearbySearch(String(destination));
+
         } catch (error) {
             console.log('Destination loading error:', error);
-            await getCurrentLocation();
+
+            Alert.alert(
+                'Error',
+                'Unable to load the destination on the map.'
+            );
         }
     }
 
@@ -124,69 +145,20 @@ export default function AlarmOptionsScreen() {
                     )
                     .join(', ');
 
-                const address = finalAddress || 'Selected location';
+                const address =
+                    finalAddress || 'Selected location';
 
                 setNearbyLocation(address);
                 setNearbySearch(address);
+
             } else {
                 setNearbyLocation('Selected location');
                 setNearbySearch('Selected location');
             }
+
         } catch (error) {
             console.log('Reverse geocoding error:', error);
             setNearbyLocation('Selected location');
-        }
-    }
-
-    // Get the current location
-    async function getCurrentLocation() {
-        try {
-            setLoadingLocation(true);
-
-            const { status } =
-                await Location.requestForegroundPermissionsAsync();
-
-            if (status !== 'granted') {
-                Alert.alert(
-                    'Permission required',
-                    'Please allow location access to use this feature.'
-                );
-                return;
-            }
-
-            const location =
-                await Location.getCurrentPositionAsync({
-                    accuracy: Location.Accuracy.Balanced,
-                });
-
-            const { latitude, longitude } = location.coords;
-
-            const region = {
-                latitude,
-                longitude,
-                latitudeDelta: 0.02,
-                longitudeDelta: 0.02,
-            };
-
-            setMapRegion(region);
-
-            setNearbyPin({
-                latitude,
-                longitude,
-            });
-
-            mapRef.current?.animateToRegion(region, 500);
-
-            await getAddress(latitude, longitude);
-        } catch (error) {
-            console.log('Current location error:', error);
-
-            Alert.alert(
-                'Location error',
-                'Unable to get your current location.'
-            );
-        } finally {
-            setLoadingLocation(false);
         }
     }
 
@@ -221,8 +193,8 @@ export default function AlarmOptionsScreen() {
             const region = {
                 latitude,
                 longitude,
-                latitudeDelta: 0.02,
-                longitudeDelta: 0.02,
+                latitudeDelta: 0.015,
+                longitudeDelta: 0.015,
             };
 
             setMapRegion(region);
@@ -235,6 +207,7 @@ export default function AlarmOptionsScreen() {
             mapRef.current?.animateToRegion(region, 500);
 
             await getAddress(latitude, longitude);
+
         } catch (error) {
             console.log('Search error:', error);
 
@@ -242,6 +215,7 @@ export default function AlarmOptionsScreen() {
                 'Search error',
                 'Unable to search for this location.'
             );
+
         } finally {
             setLoadingSearch(false);
         }
@@ -290,7 +264,9 @@ export default function AlarmOptionsScreen() {
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={true}
                 keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
                 nestedScrollEnabled={true}
+                overScrollMode="always"
             >
                 <Text style={styles.heading}>
                     Alarm Options
@@ -318,41 +294,45 @@ export default function AlarmOptionsScreen() {
                         Get an alarm when you are near your destination.
                     </Text>
 
-                    <Text style={styles.radiusLabel}>
-                        Select distance radius
-                    </Text>
-
-                    <View style={styles.radiusContainer}>
-                        <Pressable
-                            style={styles.radiusButton}
-                            onPress={() =>
-                                setRadius((previous) =>
-                                    Math.max(1, previous - 1)
-                                )
-                            }
-                        >
-                            <Text style={styles.radiusButtonText}>
-                                -
+                    {selectedOption === 'distance' && (
+                        <>
+                            <Text style={styles.radiusLabel}>
+                                Select distance radius
                             </Text>
-                        </Pressable>
 
-                        <Text style={styles.radiusValue}>
-                            {radius} km
-                        </Text>
+                            <View style={styles.radiusContainer}>
+                                <Pressable
+                                    style={styles.radiusButton}
+                                    onPress={() =>
+                                        setRadius(previous =>
+                                            Math.max(1, previous - 1)
+                                        )
+                                    }
+                                >
+                                    <Text style={styles.radiusButtonText}>
+                                        -
+                                    </Text>
+                                </Pressable>
 
-                        <Pressable
-                            style={styles.radiusButton}
-                            onPress={() =>
-                                setRadius((previous) =>
-                                    Math.min(20, previous + 1)
-                                )
-                            }
-                        >
-                            <Text style={styles.radiusButtonText}>
-                                +
-                            </Text>
-                        </Pressable>
-                    </View>
+                                <Text style={styles.radiusValue}>
+                                    {radius} km
+                                </Text>
+
+                                <Pressable
+                                    style={styles.radiusButton}
+                                    onPress={() =>
+                                        setRadius(previous =>
+                                            Math.min(20, previous + 1)
+                                        )
+                                    }
+                                >
+                                    <Text style={styles.radiusButtonText}>
+                                        +
+                                    </Text>
+                                </Pressable>
+                            </View>
+                        </>
+                    )}
                 </Pressable>
 
                 {/* NEARBY LOCATION OPTION */}
@@ -366,12 +346,12 @@ export default function AlarmOptionsScreen() {
                     onPress={() => setSelectedOption('nearby')}
                 >
                     <Text style={styles.optionTitle}>
-                        Nearby Location Alarm
+                        Choose a nearby location
                     </Text>
 
                     <Text style={styles.description}>
-                        Choose a nearby location where you want your alarm
-                        to ring.
+                        Select a specific place near your destination
+                        where you want the alarm to ring.
                     </Text>
                 </Pressable>
 
@@ -379,51 +359,39 @@ export default function AlarmOptionsScreen() {
 
                 {selectedOption === 'nearby' && (
                     <View style={styles.nearbyContainer}>
+
                         <Text style={styles.sectionTitle}>
-                            Search Nearby Location
+                            Select your nearby location
                         </Text>
 
                         <View style={styles.searchContainer}>
                             <TextInput
                                 style={styles.searchInput}
-                                placeholder="Enter a location"
+                                placeholder="Search for a nearby place"
                                 value={nearbySearch}
                                 onChangeText={setNearbySearch}
                                 onSubmitEditing={handleNearbySearch}
                                 returnKeyType="search"
                             />
 
-                            <Pressable
-                                style={styles.searchButton}
-                                onPress={handleNearbySearch}
-                                disabled={loadingSearch}
-                            >
-                                {loadingSearch ? (
-                                    <ActivityIndicator color="#FFFFFF" />
-                                ) : (
-                                    <Text style={styles.buttonText}>
-                                        Search
-                                    </Text>
-                                )}
-                            </Pressable>
                         </View>
 
                         <Pressable
-                            style={styles.locationButton}
-                            onPress={getCurrentLocation}
-                            disabled={loadingLocation}
+                            style={styles.searchButton}
+                            onPress={handleNearbySearch}
+                            disabled={loadingSearch}
                         >
-                            {loadingLocation ? (
+                            {loadingSearch ? (
                                 <ActivityIndicator color="#FFFFFF" />
                             ) : (
                                 <Text style={styles.buttonText}>
-                                    Use Current Location
+                                    Search
                                 </Text>
                             )}
                         </Pressable>
 
                         <Text style={styles.mapInstruction}>
-                            You can also tap on the map to select a location.
+                            Tap on the map to choose another location.
                         </Text>
 
                         {/* MAP */}
@@ -435,9 +403,10 @@ export default function AlarmOptionsScreen() {
                                     style={styles.map}
                                     initialRegion={mapRegion}
                                     onPress={handleMapPress}
-                                    showsUserLocation
                                     scrollEnabled={false}
-                                    zoomEnabled={true}
+                                    zoomEnabled={false}
+                                    rotateEnabled={false}
+                                    pitchEnabled={false}
                                 >
                                     {nearbyPin && (
                                         <Marker
@@ -449,15 +418,19 @@ export default function AlarmOptionsScreen() {
                             ) : (
                                 <View style={styles.loadingMap}>
                                     <ActivityIndicator size="large" />
-                                    <Text>Loading map...</Text>
+                                    <Text>
+                                        Locating destination...
+                                    </Text>
                                 </View>
                             )}
                         </View>
 
+                        {/* SELECTED LOCATION */}
+
                         {nearbyLocation !== '' && (
                             <View style={styles.selectedLocationBox}>
                                 <Text style={styles.selectedLocationTitle}>
-                                    Selected Location
+                                    Selected nearby location
                                 </Text>
 
                                 <Text style={styles.selectedLocationText}>
@@ -465,6 +438,7 @@ export default function AlarmOptionsScreen() {
                                 </Text>
                             </View>
                         )}
+
                     </View>
                 )}
 
@@ -478,6 +452,7 @@ export default function AlarmOptionsScreen() {
                         Confirm
                     </Text>
                 </Pressable>
+
             </ScrollView>
         </SafeAreaView>
     );
@@ -496,7 +471,7 @@ const styles = StyleSheet.create({
     scrollContent: {
         flexGrow: 1,
         padding: 20,
-        paddingBottom: 40,
+        paddingBottom: 60,
     },
 
     heading: {
@@ -508,8 +483,8 @@ const styles = StyleSheet.create({
 
     destination: {
         fontSize: 15,
-        color: '#475569',
-        marginBottom: 20,
+        color: '#64748B',
+        marginBottom: 25,
     },
 
     optionCard: {
@@ -517,7 +492,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: '#D1D5DB',
         borderRadius: 12,
-        padding: 16,
+        padding: 20,
         marginBottom: 15,
     },
 
@@ -530,13 +505,13 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: 'bold',
         color: '#172554',
-        marginBottom: 8,
+        marginBottom: 10,
     },
 
     description: {
         fontSize: 14,
         color: '#64748B',
-        lineHeight: 21,
+        lineHeight: 22,
     },
 
     radiusLabel: {
@@ -588,14 +563,11 @@ const styles = StyleSheet.create({
     },
 
     searchContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
+        width: '100%',
     },
 
     searchInput: {
-        flex: 1,
-        height: 48,
+        height: 50,
         backgroundColor: '#FFFFFF',
         borderWidth: 1,
         borderColor: '#CBD5E1',
@@ -605,25 +577,18 @@ const styles = StyleSheet.create({
     },
 
     searchButton: {
-        height: 48,
-        backgroundColor: '#2563EB',
-        paddingHorizontal: 16,
+        height: 50,
+        backgroundColor: '#334155',
         borderRadius: 8,
         alignItems: 'center',
         justifyContent: 'center',
+        marginTop: 12,
     },
 
     buttonText: {
         color: '#FFFFFF',
         fontWeight: '600',
-    },
-
-    locationButton: {
-        backgroundColor: '#0F766E',
-        padding: 13,
-        borderRadius: 8,
-        alignItems: 'center',
-        marginTop: 12,
+        fontSize: 16,
     },
 
     mapInstruction: {
@@ -655,7 +620,7 @@ const styles = StyleSheet.create({
 
     selectedLocationBox: {
         backgroundColor: '#FFFFFF',
-        padding: 14,
+        padding: 16,
         borderRadius: 8,
         marginTop: 12,
         borderWidth: 1,
@@ -665,22 +630,24 @@ const styles = StyleSheet.create({
     selectedLocationTitle: {
         fontSize: 14,
         fontWeight: 'bold',
-        color: '#172554',
-        marginBottom: 5,
+        color: '#64748B',
+        marginBottom: 8,
     },
 
     selectedLocationText: {
-        fontSize: 14,
-        color: '#475569',
+        fontSize: 15,
+        fontWeight: '600',
+        color: '#172554',
+        lineHeight: 22,
     },
 
     confirmButton: {
         backgroundColor: '#2563EB',
-        padding: 16,
+        padding: 18,
         borderRadius: 10,
         alignItems: 'center',
         marginTop: 10,
-        marginBottom: 15,
+        marginBottom: 20,
     },
 
     confirmButtonText: {
