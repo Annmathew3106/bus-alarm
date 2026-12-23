@@ -373,7 +373,6 @@ export default function AlarmOptionsScreen() {
                                 onSubmitEditing={handleNearbySearch}
                                 returnKeyType="search"
                             />
-
                         </View>
 
                         <Pressable
@@ -391,7 +390,8 @@ export default function AlarmOptionsScreen() {
                         </Pressable>
 
                         <Text style={styles.mapInstruction}>
-                            Tap on the map to choose another location.
+                            Drag the map to move it, pinch to zoom in or out,
+                            and tap to choose another location.
                         </Text>
 
                         {/* MAP */}
@@ -403,10 +403,18 @@ export default function AlarmOptionsScreen() {
                                     style={styles.map}
                                     initialRegion={mapRegion}
                                     onPress={handleMapPress}
-                                    scrollEnabled={false}
-                                    zoomEnabled={false}
+                                    scrollEnabled={true}
+                                    zoomEnabled={true}
                                     rotateEnabled={false}
                                     pitchEnabled={false}
+                                    onMapReady={() => {
+                                        if (mapRegion) {
+                                            mapRef.current?.animateToRegion(
+                                                mapRegion,
+                                                500
+                                            );
+                                        }
+                                    }}
                                 >
                                     {nearbyPin && (
                                         <Marker
